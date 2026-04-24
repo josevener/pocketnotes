@@ -12,6 +12,7 @@ class LinkEditorScreen extends StatefulWidget {
     required this.foldersRepository,
     required this.metadataFetcher,
     this.initialUrl,
+    this.link,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class LinkEditorScreen extends StatefulWidget {
   final FoldersRepository foldersRepository;
   final LinkMetadataFetcher metadataFetcher;
   final String? initialUrl;
+  final Link? link;
 
   @override
   State<LinkEditorScreen> createState() => _LinkEditorScreenState();
@@ -26,6 +28,8 @@ class LinkEditorScreen extends StatefulWidget {
 
 class _LinkEditorScreenState extends State<LinkEditorScreen> {
   late final TextEditingController _urlController;
+  final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
   final _noteController = TextEditingController();
   final _tagsController = TextEditingController();
   LinkMetadata? _metadata;
@@ -37,8 +41,23 @@ class _LinkEditorScreenState extends State<LinkEditorScreen> {
   @override
   void initState() {
     super.initState();
-    _urlController = TextEditingController(text: widget.initialUrl);
-    if (widget.initialUrl != null) {
+    final link = widget.link;
+    _urlController = TextEditingController(text: widget.initialUrl ?? link?.url);
+    _titleController.text = link?.title ?? '';
+    _descriptionController.text = link?.description ?? '';
+    _noteController.text = link?.userNote ?? '';
+    _folderId = link?.folderId;
+    _favorite = link?.isFavorite ?? false;
+    _readLater = link?.isReadLater ?? true;
+    if (link != null) {
+      _metadata = LinkMetadata(
+        title: link.title,
+        description: link.description,
+        imageUrl: link.imageUrl,
+        faviconUrl: link.faviconUrl,
+      );
+    }
+    if (widget.initialUrl != null && link == null) {
       _fetchMetadata();
     }
   }
@@ -46,6 +65,8 @@ class _LinkEditorScreenState extends State<LinkEditorScreen> {
   @override
   void dispose() {
     _urlController.dispose();
+    _titleController.dispose();
+    _descriptionController.dispose();
     _noteController.dispose();
     _tagsController.dispose();
     super.dispose();
@@ -57,7 +78,7 @@ class _LinkEditorScreenState extends State<LinkEditorScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Save link'),
+        title: Text(widget.link == null ? 'Save link' : 'Edit link'),
         actions: [
           IconButton(tooltip: 'Save', onPressed: _save, icon: const Icon(Icons.check)),
         ],
@@ -84,6 +105,19 @@ class _LinkEditorScreenState extends State<LinkEditorScreen> {
           const SizedBox(height: 12),
           if (metadata != null) _MetadataPreview(metadata: metadata),
           if (metadata != null) const SizedBox(height: 12),
+          TextField(
+            controller: _titleController,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(labelText: 'Title'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _descriptionController,
+            minLines: 2,
+            maxLines: 4,
+            decoration: const InputDecoration(labelText: 'Description', alignLabelWithHint: true),
+          ),
+          const SizedBox(height: 12),
           FutureBuilder<List<Folder>>(
             future: widget.foldersRepository.getFolders(),
             builder: (context, snapshot) {
@@ -148,6 +182,8 @@ class _LinkEditorScreenState extends State<LinkEditorScreen> {
     setState(() {
       _urlController.text = detected;
       _metadata = metadata;
+      if ((metadata.title ?? '').isNotEmpty) _titleController.text = metadata.title!;
+      if ((metadata.description ?? '').isNotEmpty) _descriptionController.text = metadata.description!;
       _loadingMetadata = false;
     });
   }
@@ -160,13 +196,19 @@ class _LinkEditorScreenState extends State<LinkEditorScreen> {
     }
 
     await widget.linksRepository.saveLink(
+      id: widget.link?.id,
       url: url,
       userNote: _noteController.text,
       folderId: _folderId,
       tags: _splitTags(_tagsController.text),
       isFavorite: _favorite,
       isReadLater: _readLater,
-      metadata: _metadata,
+      metadata: LinkMetadata(
+        title: _titleController.text,
+        description: _descriptionController.text,
+        imageUrl: _metadata?.imageUrl,
+        faviconUrl: _metadata?.faviconUrl,
+      ),
     );
     if (mounted) Navigator.of(context).pop();
   }

@@ -6,12 +6,14 @@ class LinkCard extends StatelessWidget {
   const LinkCard({
     required this.link,
     required this.onTap,
+    required this.onEdit,
     required this.onDelete,
     super.key,
   });
 
   final Link link;
   final VoidCallback onTap;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -47,8 +49,9 @@ class LinkCard extends StatelessWidget {
                         if (link.isReadLater) Icon(Icons.schedule, size: 18, color: colorScheme.primary),
                         if (link.isFavorite) Icon(Icons.star, size: 18, color: colorScheme.tertiary),
                         PopupMenuButton<String>(
-                          onSelected: (_) => onDelete(),
+                          onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
                           itemBuilder: (context) => const [
+                            PopupMenuItem(value: 'edit', child: Text('Edit')),
                             PopupMenuItem(value: 'delete', child: Text('Move to trash')),
                           ],
                         ),

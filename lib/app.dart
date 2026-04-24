@@ -4,8 +4,10 @@ import 'data/app_database.dart';
 import 'data/repositories/folders_repository.dart';
 import 'data/repositories/links_repository.dart';
 import 'data/repositories/notes_repository.dart';
+import 'screens/app_lock_gate.dart';
 import 'screens/home_screen.dart';
 import 'services/link_metadata_fetcher.dart';
+import 'services/security_service.dart';
 import 'services/share_intake_service.dart';
 
 class PocketNotesApp extends StatelessWidget {
@@ -15,6 +17,7 @@ class PocketNotesApp extends StatelessWidget {
     required this.notesRepository,
     required this.linksRepository,
     required this.metadataFetcher,
+    required this.securityService,
     required this.shareIntakeService,
     super.key,
   });
@@ -24,6 +27,7 @@ class PocketNotesApp extends StatelessWidget {
   final NotesRepository notesRepository;
   final LinksRepository linksRepository;
   final LinkMetadataFetcher metadataFetcher;
+  final SecurityService securityService;
   final ShareIntakeService shareIntakeService;
 
   @override
@@ -36,12 +40,17 @@ class PocketNotesApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       theme: _theme(Brightness.light, seed),
       darkTheme: _theme(Brightness.dark, seed),
-      home: HomeScreen(
-        foldersRepository: foldersRepository,
-        notesRepository: notesRepository,
-        linksRepository: linksRepository,
-        metadataFetcher: metadataFetcher,
-        shareIntakeService: shareIntakeService,
+      home: AppLockGate(
+        securityService: securityService,
+        childBuilder: (lockNow) => HomeScreen(
+          foldersRepository: foldersRepository,
+          notesRepository: notesRepository,
+          linksRepository: linksRepository,
+          metadataFetcher: metadataFetcher,
+          securityService: securityService,
+          shareIntakeService: shareIntakeService,
+          onLockNow: lockNow,
+        ),
       ),
     );
   }
