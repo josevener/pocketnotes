@@ -39,6 +39,7 @@ class Links extends Table {
   TextColumn get userNote => text().withDefault(const Constant(''))();
   BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
   BoolColumn get isReadLater => boolean().withDefault(const Constant(false))();
+  BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   DateTimeColumn get deletedAt => dateTime().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -78,7 +79,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -94,6 +95,11 @@ class AppDatabase extends _$AppDatabase {
               FoldersCompanion.insert(name: 'Read Later', color: const Value('#7b4c78'), icon: const Value('schedule'), sortOrder: const Value(5)),
             ]);
           });
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(links, links.isArchived);
+          }
         },
       );
 }

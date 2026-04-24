@@ -10,7 +10,7 @@ class LinksRepository {
 
   Stream<List<Link>> watchActiveLinks({String query = ''}) {
     final statement = _db.select(_db.links)
-      ..where((l) => l.deletedAt.isNull())
+      ..where((l) => l.deletedAt.isNull() & l.isArchived.equals(false))
       ..orderBy([(l) => OrderingTerm.desc(l.updatedAt)]);
 
     final needle = query.trim();
@@ -25,15 +25,29 @@ class LinksRepository {
 
   Stream<List<Link>> watchReadLater() {
     return (_db.select(_db.links)
-          ..where((l) => l.deletedAt.isNull() & l.isReadLater.equals(true))
+          ..where((l) => l.deletedAt.isNull() & l.isArchived.equals(false) & l.isReadLater.equals(true))
           ..orderBy([(l) => OrderingTerm.desc(l.updatedAt)]))
         .watch();
   }
 
   Stream<List<Link>> watchFavorites() {
     return (_db.select(_db.links)
-          ..where((l) => l.deletedAt.isNull() & l.isFavorite.equals(true))
+          ..where((l) => l.deletedAt.isNull() & l.isArchived.equals(false) & l.isFavorite.equals(true))
           ..orderBy([(l) => OrderingTerm.desc(l.updatedAt)]))
+        .watch();
+  }
+
+  Stream<List<Link>> watchArchivedLinks() {
+    return (_db.select(_db.links)
+          ..where((l) => l.deletedAt.isNull() & l.isArchived.equals(true))
+          ..orderBy([(l) => OrderingTerm.desc(l.updatedAt)]))
+        .watch();
+  }
+
+  Stream<List<Link>> watchDeletedLinks() {
+    return (_db.select(_db.links)
+          ..where((l) => l.deletedAt.isNotNull())
+          ..orderBy([(l) => OrderingTerm.desc(l.deletedAt)]))
         .watch();
   }
 
@@ -87,6 +101,22 @@ class LinksRepository {
   Future<void> softDelete(int id) {
     return (_db.update(_db.links)..where((l) => l.id.equals(id))).write(
       LinksCompanion(deletedAt: Value(DateTime.now()), updatedAt: Value(DateTime.now())),
+    );
+  }
+
+  Future<void> restore(int id) {
+    return (_db.update(_db.links)..where((l) => l.id.equals(id))).write(
+      LinksCompanion(
+        deletedAt: const Value(null),
+        isArchived: const Value(false),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<void> archive(int id, bool archived) {
+    return (_db.update(_db.links)..where((l) => l.id.equals(id))).write(
+      LinksCompanion(isArchived: Value(archived), updatedAt: Value(DateTime.now())),
     );
   }
 

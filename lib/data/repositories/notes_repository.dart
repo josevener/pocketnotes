@@ -30,6 +30,20 @@ class NotesRepository {
         .watch();
   }
 
+  Stream<List<Note>> watchArchivedNotes() {
+    return (_db.select(_db.notes)
+          ..where((n) => n.deletedAt.isNull() & n.isArchived.equals(true))
+          ..orderBy([(n) => OrderingTerm.desc(n.updatedAt)]))
+        .watch();
+  }
+
+  Stream<List<Note>> watchDeletedNotes() {
+    return (_db.select(_db.notes)
+          ..where((n) => n.deletedAt.isNotNull())
+          ..orderBy([(n) => OrderingTerm.desc(n.deletedAt)]))
+        .watch();
+  }
+
   Future<int> saveNote({
     int? id,
     required String title,
@@ -70,6 +84,16 @@ class NotesRepository {
   Future<void> softDelete(int id) {
     return (_db.update(_db.notes)..where((n) => n.id.equals(id))).write(
       NotesCompanion(deletedAt: Value(DateTime.now()), updatedAt: Value(DateTime.now())),
+    );
+  }
+
+  Future<void> restore(int id) {
+    return (_db.update(_db.notes)..where((n) => n.id.equals(id))).write(
+      NotesCompanion(
+        deletedAt: const Value(null),
+        isArchived: const Value(false),
+        updatedAt: Value(DateTime.now()),
+      ),
     );
   }
 

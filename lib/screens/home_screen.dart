@@ -10,9 +10,11 @@ import '../services/link_metadata_fetcher.dart';
 import '../services/security_service.dart';
 import '../services/share_intake_service.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/link_card.dart';
 import '../widgets/note_card.dart';
 import '../widgets/skeleton_list.dart';
+import 'archive_trash_screen.dart';
 import 'link_editor_screen.dart';
 import 'note_editor_screen.dart';
 import 'security_screen.dart';
@@ -47,6 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
   StreamSubscription<String>? _sharedUrlSubscription;
   var _query = '';
   var _tab = 0;
+  var _section = 0;
+  var _createMenuOpen = false;
 
   @override
   void initState() {
@@ -68,14 +72,16 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
-        title: const Text('PocketNotes'),
+        title: Text(_section == 0 ? 'PocketNotes' : 'Archive & Trash'),
         actions: [
-          IconButton(
-            tooltip: 'Favorites',
-            onPressed: () => setState(() => _tab = 3),
-            icon: const Icon(Icons.star_border),
-          ),
+          if (_section == 0)
+            IconButton(
+              tooltip: 'Favorites',
+              onPressed: () => setState(() => _tab = 3),
+              icon: const Icon(Icons.star_border),
+            ),
           IconButton(
             tooltip: 'Security',
             onPressed: _openSecurity,
@@ -83,7 +89,36 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
+        children: [
+          _section == 0
+              ? _buildLibrary()
+              : ArchiveTrashScreen(
+                  notesRepository: widget.notesRepository,
+                  linksRepository: widget.linksRepository,
+                ),
+          _buildCreateMenu(context),
+        ],
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButton: Transform.translate(
+        offset: const Offset(0, 10),
+        child: FloatingActionButton(
+          onPressed: _toggleCreateMenu,
+          tooltip: 'Create',
+          child: AnimatedRotation(
+            turns: _createMenuOpen ? 0.125 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: const Icon(Icons.add),
+          ),
+        ),
+      ),
+      bottomNavigationBar: _buildBottomBar(context),
+    );
+  }
+
+  Widget _buildLibrary() {
+    return Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -109,11 +144,106 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Expanded(child: _buildContent()),
         ],
+    );
+  }
+
+  Widget _buildBottomBar(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: colorScheme.shadow.withValues(alpha: 0.16),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              Expanded(
+                child: _BottomNavButton(
+                  icon: Icons.home_outlined,
+                  selectedIcon: Icons.home,
+                  label: 'Home',
+                  selected: _section == 0,
+                  onTap: () => setState(() {
+                    _section = 0;
+                    _createMenuOpen = false;
+                  }),
+                ),
+              ),
+              const SizedBox(width: 72),
+              Expanded(
+                child: _BottomNavButton(
+                  icon: Icons.inventory_2_outlined,
+                  selectedIcon: Icons.inventory_2,
+                  label: 'Archive',
+                  selected: _section == 1,
+                  onTap: () => setState(() {
+                    _section = 1;
+                    _createMenuOpen = false;
+                  }),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _showCreateMenu,
-        tooltip: 'Create',
-        child: const Icon(Icons.add),
+    );
+  }
+
+  Widget _buildCreateMenu(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return IgnorePointer(
+      ignoring: !_createMenuOpen,
+      child: AnimatedOpacity(
+        opacity: _createMenuOpen ? 1 : 0,
+        duration: const Duration(milliseconds: 160),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: _closeCreateMenu,
+                child: ColoredBox(color: colorScheme.scrim.withValues(alpha: 0.08)),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 104 + MediaQuery.paddingOf(context).bottom,
+              child: AnimatedSlide(
+                offset: _createMenuOpen ? Offset.zero : const Offset(0, 0.16),
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _CreateActionButton(
+                      icon: Icons.note_add,
+                      label: 'Notes',
+                      onTap: () => _openFromCreateMenu(() => _openNoteEditor()),
+                    ),
+                    const SizedBox(height: 8),
+                    _CreateActionButton(
+                      icon: Icons.add_link,
+                      label: 'Links',
+                      onTap: () => _openFromCreateMenu(() => _openLinkEditor()),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -156,34 +286,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showCreateMenu() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.note_add),
-              title: const Text('Add note'),
-              onTap: () {
-                Navigator.pop(context);
-                _openNoteEditor();
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.add_link),
-              title: const Text('Save link'),
-              onTap: () {
-                Navigator.pop(context);
-                _openLinkEditor();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+  void _toggleCreateMenu() {
+    setState(() => _createMenuOpen = !_createMenuOpen);
+  }
+
+  void _closeCreateMenu() {
+    setState(() => _createMenuOpen = false);
+  }
+
+  void _openFromCreateMenu(Future<void> Function() open) {
+    _closeCreateMenu();
+    open();
   }
 
   Future<void> _openNoteEditor([Note? note]) {
@@ -244,6 +357,90 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _CreateActionButton extends StatelessWidget {
+  const _CreateActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Material(
+      color: colorScheme.primaryContainer,
+      elevation: 8,
+      shadowColor: colorScheme.shadow.withValues(alpha: 0.18),
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          width: 140,
+          height: 50,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: colorScheme.onPrimaryContainer),
+              const SizedBox(width: 10),
+              Text(
+                label,
+                style: TextStyle(
+                  color: colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomNavButton extends StatelessWidget {
+  const _BottomNavButton({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = selected ? colorScheme.primary : colorScheme.onSurfaceVariant;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(24),
+      onTap: onTap,
+      child: SizedBox(
+        height: 64,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(selected ? selectedIcon : icon, color: color),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _FilterChip extends StatelessWidget {
   const _FilterChip({required this.label, required this.selected, required this.onSelected});
 
@@ -286,8 +483,22 @@ class _NotesList extends StatelessWidget {
             return NoteCard(
               note: note,
               onTap: () => onEdit(note),
-              onArchive: () => repository.archive(note.id, true),
-              onDelete: () => repository.softDelete(note.id),
+              onArchive: () => _confirmAction(
+                context,
+                title: 'Archive note?',
+                message: 'You can restore this note from Archive later.',
+                actionLabel: 'Archive',
+                successMessage: 'Note archived',
+                onConfirmed: () => repository.archive(note.id, true),
+              ),
+              onDelete: () => _confirmAction(
+                context,
+                title: 'Move note to trash?',
+                message: 'You can restore this note from Trash later.',
+                actionLabel: 'Move',
+                successMessage: 'Note moved to trash',
+                onConfirmed: () => repository.softDelete(note.id),
+              ),
             );
           },
         );
@@ -324,7 +535,22 @@ class _LinksList extends StatelessWidget {
               link: link,
               onTap: () => onOpen(link),
               onEdit: () => onEdit(link),
-              onDelete: () => repository.softDelete(link.id),
+              onArchive: () => _confirmAction(
+                context,
+                title: 'Archive link?',
+                message: 'You can restore this link from Archive later.',
+                actionLabel: 'Archive',
+                successMessage: 'Link archived',
+                onConfirmed: () => repository.archive(link.id, true),
+              ),
+              onDelete: () => _confirmAction(
+                context,
+                title: 'Move link to trash?',
+                message: 'You can restore this link from Trash later.',
+                actionLabel: 'Move',
+                successMessage: 'Link moved to trash',
+                onConfirmed: () => repository.softDelete(link.id),
+              ),
             );
           },
         );
@@ -426,8 +652,22 @@ class _AllRecordsList extends StatelessWidget {
                   return NoteCard(
                     note: note,
                     onTap: () => onEditNote(note),
-                    onArchive: () => notesRepository.archive(note.id, true),
-                    onDelete: () => notesRepository.softDelete(note.id),
+                    onArchive: () => _confirmAction(
+                      context,
+                      title: 'Archive note?',
+                      message: 'You can restore this note from Archive later.',
+                      actionLabel: 'Archive',
+                      successMessage: 'Note archived',
+                      onConfirmed: () => notesRepository.archive(note.id, true),
+                    ),
+                    onDelete: () => _confirmAction(
+                      context,
+                      title: 'Move note to trash?',
+                      message: 'You can restore this note from Trash later.',
+                      actionLabel: 'Move',
+                      successMessage: 'Note moved to trash',
+                      onConfirmed: () => notesRepository.softDelete(note.id),
+                    ),
                   );
                 }
 
@@ -436,7 +676,22 @@ class _AllRecordsList extends StatelessWidget {
                   link: link,
                   onTap: () => onOpenLink(link),
                   onEdit: () => onEditLink(link),
-                  onDelete: () => linksRepository.softDelete(link.id),
+                  onArchive: () => _confirmAction(
+                    context,
+                    title: 'Archive link?',
+                    message: 'You can restore this link from Archive later.',
+                    actionLabel: 'Archive',
+                    successMessage: 'Link archived',
+                    onConfirmed: () => linksRepository.archive(link.id, true),
+                  ),
+                  onDelete: () => _confirmAction(
+                    context,
+                    title: 'Move link to trash?',
+                    message: 'You can restore this link from Trash later.',
+                    actionLabel: 'Move',
+                    successMessage: 'Link moved to trash',
+                    onConfirmed: () => linksRepository.softDelete(link.id),
+                  ),
                 );
               },
             );
@@ -456,4 +711,38 @@ class _RecordItem {
   final Note? note;
   final Link? link;
   final DateTime updatedAt;
+}
+
+Future<void> _confirmAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String actionLabel,
+  required String successMessage,
+  required Future<void> Function() onConfirmed,
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(actionLabel),
+        ),
+      ],
+    ),
+  );
+
+  if (confirmed == true) {
+    await onConfirmed();
+    if (context.mounted) {
+      showActionFeedback(context, successMessage);
+    }
+  }
 }

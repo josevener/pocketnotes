@@ -1182,6 +1182,21 @@ class $LinksTable extends Links with TableInfo<$LinksTable, Link> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isArchivedMeta = const VerificationMeta(
+    'isArchived',
+  );
+  @override
+  late final GeneratedColumn<bool> isArchived = GeneratedColumn<bool>(
+    'is_archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _deletedAtMeta = const VerificationMeta(
     'deletedAt',
   );
@@ -1241,6 +1256,7 @@ class $LinksTable extends Links with TableInfo<$LinksTable, Link> {
     userNote,
     isFavorite,
     isReadLater,
+    isArchived,
     deletedAt,
     createdAt,
     updatedAt,
@@ -1336,6 +1352,12 @@ class $LinksTable extends Links with TableInfo<$LinksTable, Link> {
         ),
       );
     }
+    if (data.containsKey('is_archived')) {
+      context.handle(
+        _isArchivedMeta,
+        isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
+      );
+    }
     if (data.containsKey('deleted_at')) {
       context.handle(
         _deletedAtMeta,
@@ -1416,6 +1438,10 @@ class $LinksTable extends Links with TableInfo<$LinksTable, Link> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_read_later'],
       )!,
+      isArchived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_archived'],
+      )!,
       deletedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}deleted_at'],
@@ -1453,6 +1479,7 @@ class Link extends DataClass implements Insertable<Link> {
   final String userNote;
   final bool isFavorite;
   final bool isReadLater;
+  final bool isArchived;
   final DateTime? deletedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -1469,6 +1496,7 @@ class Link extends DataClass implements Insertable<Link> {
     required this.userNote,
     required this.isFavorite,
     required this.isReadLater,
+    required this.isArchived,
     this.deletedAt,
     required this.createdAt,
     required this.updatedAt,
@@ -1496,6 +1524,7 @@ class Link extends DataClass implements Insertable<Link> {
     map['user_note'] = Variable<String>(userNote);
     map['is_favorite'] = Variable<bool>(isFavorite);
     map['is_read_later'] = Variable<bool>(isReadLater);
+    map['is_archived'] = Variable<bool>(isArchived);
     if (!nullToAbsent || deletedAt != null) {
       map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
@@ -1528,6 +1557,7 @@ class Link extends DataClass implements Insertable<Link> {
       userNote: Value(userNote),
       isFavorite: Value(isFavorite),
       isReadLater: Value(isReadLater),
+      isArchived: Value(isArchived),
       deletedAt: deletedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(deletedAt),
@@ -1556,6 +1586,7 @@ class Link extends DataClass implements Insertable<Link> {
       userNote: serializer.fromJson<String>(json['userNote']),
       isFavorite: serializer.fromJson<bool>(json['isFavorite']),
       isReadLater: serializer.fromJson<bool>(json['isReadLater']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
       deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -1577,6 +1608,7 @@ class Link extends DataClass implements Insertable<Link> {
       'userNote': serializer.toJson<String>(userNote),
       'isFavorite': serializer.toJson<bool>(isFavorite),
       'isReadLater': serializer.toJson<bool>(isReadLater),
+      'isArchived': serializer.toJson<bool>(isArchived),
       'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -1596,6 +1628,7 @@ class Link extends DataClass implements Insertable<Link> {
     String? userNote,
     bool? isFavorite,
     bool? isReadLater,
+    bool? isArchived,
     Value<DateTime?> deletedAt = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -1612,6 +1645,7 @@ class Link extends DataClass implements Insertable<Link> {
     userNote: userNote ?? this.userNote,
     isFavorite: isFavorite ?? this.isFavorite,
     isReadLater: isReadLater ?? this.isReadLater,
+    isArchived: isArchived ?? this.isArchived,
     deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -1640,6 +1674,9 @@ class Link extends DataClass implements Insertable<Link> {
       isReadLater: data.isReadLater.present
           ? data.isReadLater.value
           : this.isReadLater,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
       deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -1663,6 +1700,7 @@ class Link extends DataClass implements Insertable<Link> {
           ..write('userNote: $userNote, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('isReadLater: $isReadLater, ')
+          ..write('isArchived: $isArchived, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -1684,6 +1722,7 @@ class Link extends DataClass implements Insertable<Link> {
     userNote,
     isFavorite,
     isReadLater,
+    isArchived,
     deletedAt,
     createdAt,
     updatedAt,
@@ -1704,6 +1743,7 @@ class Link extends DataClass implements Insertable<Link> {
           other.userNote == this.userNote &&
           other.isFavorite == this.isFavorite &&
           other.isReadLater == this.isReadLater &&
+          other.isArchived == this.isArchived &&
           other.deletedAt == this.deletedAt &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -1722,6 +1762,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
   final Value<String> userNote;
   final Value<bool> isFavorite;
   final Value<bool> isReadLater;
+  final Value<bool> isArchived;
   final Value<DateTime?> deletedAt;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -1738,6 +1779,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
     this.userNote = const Value.absent(),
     this.isFavorite = const Value.absent(),
     this.isReadLater = const Value.absent(),
+    this.isArchived = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1755,6 +1797,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
     this.userNote = const Value.absent(),
     this.isFavorite = const Value.absent(),
     this.isReadLater = const Value.absent(),
+    this.isArchived = const Value.absent(),
     this.deletedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -1774,6 +1817,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
     Expression<String>? userNote,
     Expression<bool>? isFavorite,
     Expression<bool>? isReadLater,
+    Expression<bool>? isArchived,
     Expression<DateTime>? deletedAt,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -1791,6 +1835,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
       if (userNote != null) 'user_note': userNote,
       if (isFavorite != null) 'is_favorite': isFavorite,
       if (isReadLater != null) 'is_read_later': isReadLater,
+      if (isArchived != null) 'is_archived': isArchived,
       if (deletedAt != null) 'deleted_at': deletedAt,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -1810,6 +1855,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
     Value<String>? userNote,
     Value<bool>? isFavorite,
     Value<bool>? isReadLater,
+    Value<bool>? isArchived,
     Value<DateTime?>? deletedAt,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -1827,6 +1873,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
       userNote: userNote ?? this.userNote,
       isFavorite: isFavorite ?? this.isFavorite,
       isReadLater: isReadLater ?? this.isReadLater,
+      isArchived: isArchived ?? this.isArchived,
       deletedAt: deletedAt ?? this.deletedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -1870,6 +1917,9 @@ class LinksCompanion extends UpdateCompanion<Link> {
     if (isReadLater.present) {
       map['is_read_later'] = Variable<bool>(isReadLater.value);
     }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
     if (deletedAt.present) {
       map['deleted_at'] = Variable<DateTime>(deletedAt.value);
     }
@@ -1899,6 +1949,7 @@ class LinksCompanion extends UpdateCompanion<Link> {
           ..write('userNote: $userNote, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('isReadLater: $isReadLater, ')
+          ..write('isArchived: $isArchived, ')
           ..write('deletedAt: $deletedAt, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -3804,6 +3855,7 @@ typedef $$LinksTableCreateCompanionBuilder =
       Value<String> userNote,
       Value<bool> isFavorite,
       Value<bool> isReadLater,
+      Value<bool> isArchived,
       Value<DateTime?> deletedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -3822,6 +3874,7 @@ typedef $$LinksTableUpdateCompanionBuilder =
       Value<String> userNote,
       Value<bool> isFavorite,
       Value<bool> isReadLater,
+      Value<bool> isArchived,
       Value<DateTime?> deletedAt,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -3942,6 +3995,11 @@ class $$LinksTableFilterComposer extends Composer<_$AppDatabase, $LinksTable> {
 
   ColumnFilters<bool> get isReadLater => $composableBuilder(
     column: $table.isReadLater,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4098,6 +4156,11 @@ class $$LinksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
     column: $table.deletedAt,
     builder: (column) => ColumnOrderings(column),
@@ -4188,6 +4251,11 @@ class $$LinksTableAnnotationComposer
 
   GeneratedColumn<bool> get isReadLater => $composableBuilder(
     column: $table.isReadLater,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isArchived => $composableBuilder(
+    column: $table.isArchived,
     builder: (column) => column,
   );
 
@@ -4322,6 +4390,7 @@ class $$LinksTableTableManager
                 Value<String> userNote = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
                 Value<bool> isReadLater = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -4338,6 +4407,7 @@ class $$LinksTableTableManager
                 userNote: userNote,
                 isFavorite: isFavorite,
                 isReadLater: isReadLater,
+                isArchived: isArchived,
                 deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -4356,6 +4426,7 @@ class $$LinksTableTableManager
                 Value<String> userNote = const Value.absent(),
                 Value<bool> isFavorite = const Value.absent(),
                 Value<bool> isReadLater = const Value.absent(),
+                Value<bool> isArchived = const Value.absent(),
                 Value<DateTime?> deletedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -4372,6 +4443,7 @@ class $$LinksTableTableManager
                 userNote: userNote,
                 isFavorite: isFavorite,
                 isReadLater: isReadLater,
+                isArchived: isArchived,
                 deletedAt: deletedAt,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
